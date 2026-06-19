@@ -1,0 +1,86 @@
+---
+description: Next.js in bkit workspace — init, refactor cleanup, build/lint/cache troubleshooting
+globs: package.json,next.config.ts,next.config.js,next.config.mjs,eslint.config.mjs,src/app/**/*
+alwaysApply: false
+---
+
+# Next.js + bkit Coexistence
+
+Apply when `package.json` + Next.js App Router coexist with `.cursor/`, `docs/`, `AGENTS.md`.
+
+## Greenfield Init (bkit repo already exists)
+
+**Never** run `create-next-app .` at repo root — it conflicts with `.cursor/`, `AGENTS.md`, `templates/`.
+
+```powershell
+npx create-next-app@latest next-scaffold --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --yes
+# Copy: src/, public/, package.json, package-lock.json, next.config.*, tsconfig.json, postcss.config.mjs, eslint.config.mjs, next-env.d.ts
+# Do NOT copy next-scaffold/.git or overwrite .cursor/, docs/, AGENTS.md
+Remove-Item -Recurse -Force next-scaffold
+```
+
+After merge, extend `eslint.config.mjs` `globalIgnores` with `.cursor/**` and `templates/**`.
+
+## Refactor / Architecture Change Checklist
+
+When replacing pages, components, or content exports:
+
+1. **Grep before delete** — `rg "from \"@/components/...\"|from '@/content/...'" src/`
+2. **Update or remove routes** — every `src/app/**/page.tsx` must resolve all imports
+3. **Content exports** — if renaming (`skillGroups` → `skills`), grep importers or keep deprecated re-export
+4. **Delete orphans** — remove unused `src/components/**` referenced only by deleted routes
+5. **Verify** — `npm run build && npm run lint` (mandatory before marking Do complete)
+
+## Single-page vs Multi-route
+
+| Pattern | Routes | Nav |
+|---------|--------|-----|
+| SPA sections | `/` only + `#about` anchors | Sidebar scroll-spy |
+| Multi-route | `/`, `/about`, `/projects` | Shared section components |
+
+Do not leave stale `page.tsx` files importing deleted components. Either redirect to `/#section` or render the current section component.
+
+## lucide-react (v0.400+)
+
+Brand icons **removed**: `Github`, `Linkedin`, `Twitter`, etc.
+
+- Use inline SVG in `src/components/ui/Icons.tsx`, or
+- Generic icons: `Code2`, `Link2`, `Mail`, `ExternalLink`
+
+## ESLint
+
+`npm run lint` must ignore bkit tooling:
+
+```javascript
+globalIgnores([".next/**", ".cursor/**", "templates/**", ...])
+```
+
+## `.next` Cache Corruption
+
+Symptoms: `ENOENT ... build-manifest.json`, `Compaction failed`, Turbopack persist errors.
+
+**Fix** (dev server must be stopped first):
+
+```powershell
+npm run clean:next
+npm run dev
+```
+
+Never delete `.next` while `npm run dev` is running (Windows file lock).
+
+## Client Components
+
+Avoid `setState` synchronously in `useEffect` for URL hash init — use lazy `useState(() => ...)`.
+
+Respect `react-hooks/set-state-in-effect` from eslint-config-next.
+
+## Quality Gate (Starter Next.js)
+
+Before PDCA Check/Report:
+
+- [ ] `npm run build` exit 0
+- [ ] `npm run lint` exit 0
+- [ ] No imports to deleted modules (run `npm run verify:app`)
+- [ ] `CONVENTIONS.md` matches actual stack/theme
+
+See also: `.cursor/skills/starter/reference.md`

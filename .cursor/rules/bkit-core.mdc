@@ -1,0 +1,86 @@
+---
+description: bkit core rules — PDCA methodology, Docs=Code, level detection, quality gates
+alwaysApply: true
+---
+
+# bkit Core Rules
+
+## No Guessing
+
+If unsure, check `docs/` first. If not documented, ask the user. Never guess requirements.
+
+**SoR priority**: Code > AGENTS.md > docs design documents
+
+| Request | Behavior |
+|---------|----------|
+| New feature | Check `docs/02-design/` — design first if missing |
+| Bug fix | Compare code + design, then fix |
+| Refactoring | Analyze → plan → update design → execute |
+| Implementation done | Suggest gap analysis |
+
+## Document Paths
+
+| Type | Path |
+|------|------|
+| PRD | `docs/00-pm/{feature}.prd.md` |
+| Plan | `docs/01-plan/features/{feature}.plan.md` |
+| Design | `docs/02-design/features/{feature}.design.md` |
+| Analysis | `docs/03-analysis/{feature}.analysis.md` |
+| Report | `docs/04-report/features/{feature}.report.md` |
+| QA | `docs/05-qa/{feature}.qa-report.md` |
+| Sprint state | `docs/sprint/{sprint-id}/` |
+
+Templates: `templates/plan.template.md`, `design.template.md`, `analysis.template.md`, `report.template.md`
+
+## Level Detection
+
+Check AGENTS.md for explicit level, else detect from file structure:
+
+- **Enterprise** (2+): `infra/terraform/`, `infra/k8s/`, 2+ services, `turbo.json`, CI workflows
+- **Dynamic** (1+): bkend in `.mcp.json`, supabase/, firebase.json
+- **Starter**: none of the above
+
+| Aspect | Starter | Dynamic | Enterprise |
+|--------|---------|---------|------------|
+| Explanation | Friendly | Technical | Concise |
+| PDCA docs | Simple | Feature-specific | Architecture-focused |
+
+## Quality Gates
+
+- Match rate target: **90%** (M1) before report phase
+- Max iterations: 5
+- Critical issues: 0 before report
+- Use `.cursor/skills/pdca/` and `.cursor/skills/sprint/` for workflow details
+
+## Code Standards
+
+Search for existing code before creating new. DRY on 2nd use. No hardcoding. Refactor when function exceeds 20 lines or nesting exceeds 3 levels.
+
+**Next.js in bkit workspace**: follow `.cursor/rules/nextjs-starter.mdc` — scaffold in temp dir, grep before delete, run `npm run verify:app` after refactors.
+
+## Agent Delegation
+
+| Intent | Subagent |
+|--------|----------|
+| Gap analysis, design vs code | `gap-detector` |
+| Auto-fix iteration (Act) | `pdca-iterator` |
+| PRD / product discovery | `pm-lead` → pm-discovery, pm-strategy, pm-research, pm-prd |
+| QA phase | `qa-lead` → qa-test-planner, qa-test-generator, qa-debug-analyst, qa-monitor |
+| Architecture, team coordination | `cto-lead` |
+| Multi-feature release | sprint skill |
+| Sprint QA (S1 gates) | `sprint-qa-flow` subagent |
+| Sprint report | `sprint-report-writer` subagent |
+| QA strategy | `qa-strategist` (read-only) |
+| Pipeline / new project | `pipeline-guide` or development-pipeline skill |
+| Design doc validation | `design-validator` |
+| Code quality review | `code-analyzer` |
+| PDCA / sprint reports | `report-generator` |
+| bkend BaaS (auth, DB, files) | `bkend-expert` + bkend-* skills |
+
+## Hooks
+
+`.cursor/hooks.json` — guardrails + 20 hook event types; **trust score** via `lib/control-trust.js` (Phase 11). See `AGENTS.md` § Control / Trust.
+
+## MCP (Phase 4)
+
+`.cursor/mcp.json` connects bkit-pdca + bkit-analysis servers. Optional **bkend** server: `https://api.bkend.ai/mcp`. Run sync before status queries: `node .cursor/mcp/sync-cursor-state.js`.

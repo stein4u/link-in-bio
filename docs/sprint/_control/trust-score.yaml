@@ -1,0 +1,10 @@
+score: 50
+maxScore: 100
+recommendedLevel: "L2"
+guardrailTriggers: 0
+guardrailAsks: 0
+toolSuccesses: 0
+toolFailures: 0
+lastEvent: null
+lastDelta: 0
+updatedAt: "2026-06-19T11:25:24.456Z"
